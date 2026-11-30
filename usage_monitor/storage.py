@@ -88,11 +88,15 @@ def load_settings(data_dir=DATA_DIR):
     language = raw.get("language", "auto")
     if language not in LANGUAGES:
         language = "auto"
+    alert_threshold = raw.get("alert_threshold", 90)
+    if alert_threshold not in (75, 80, 90, 95):
+        alert_threshold = 90
     return {"providers": selected, "dock": dock if valid else None,
             "alerts": alerts if isinstance(alerts, bool) else True,
             "glass": glass if isinstance(glass, bool) else True,
             "animations": animations if isinstance(animations, bool) else True,
-            "render_mode": render_mode, "language": language}
+            "render_mode": render_mode, "language": language,
+            "alert_threshold": alert_threshold}
 
 
 def save_settings(settings, data_dir=DATA_DIR):
@@ -114,10 +118,14 @@ def save_settings(settings, data_dir=DATA_DIR):
     language = settings.get("language", "auto")
     if language not in LANGUAGES:
         raise UsageError("El idioma no es válido.")
+    alert_threshold = settings.get("alert_threshold", 90)
+    if alert_threshold not in (75, 80, 90, 95):
+        raise UsageError("El umbral de avisos no es válido.")
     write_json(data_dir / "settings.json", {
         "providers": providers, "dock": settings.get("dock"), "alerts": alerts, "glass": glass,
         "animations": animations,
         "render_mode": render_mode, "language": language,
+        "alert_threshold": alert_threshold,
     })
 
 

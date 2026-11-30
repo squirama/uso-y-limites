@@ -159,7 +159,8 @@ class App:
         except UsageError:
             self.settings = {"providers": ["claude", "codex"], "dock": None,
                              "alerts": True, "glass": True, "animations": True,
-                             "render_mode": "auto", "language": "auto"}
+                             "render_mode": "auto", "language": "auto",
+                             "alert_threshold": 90}
         i18n.set_language(i18n.detect(self.settings.get("language")))
         self.render_mode_preference = self.settings.get("render_mode", "auto")
         self.render_mode = "colorkey"
@@ -188,6 +189,7 @@ class App:
         self.glass_frame_ms = []
         self.motion_content = None
         self.alerts_enabled = self.settings.get("alerts", True)
+        self.alert_threshold = self.settings.get("alert_threshold", 90)
         self.animations_enabled = self.settings.get("animations", True)
         self.reset_player = reset_player or self.play_reset
         self.system_animations = system_animations
@@ -1317,6 +1319,13 @@ class App:
         self.menu.add_separator()
         self.alerts_var = tk.BooleanVar(value=self.alerts_enabled)
         self.menu.add_checkbutton(label=_("Avisos"), variable=self.alerts_var, command=self.toggle_alerts)
+        self.threshold_menu = tk.Menu(self.menu, tearoff=0)
+        self.threshold_var = tk.IntVar(value=self.alert_threshold)
+        for value in (75, 80, 90, 95):
+            self.threshold_menu.add_radiobutton(label=f"{value} %", value=value,
+                                                variable=self.threshold_var,
+                                                command=lambda v=value: self.set_alert_threshold(v))
+        self.menu.add_cascade(label=_("Umbral de avisos"), menu=self.threshold_menu)
         self.menu.add_separator()
         self.animations_var = tk.BooleanVar(value=self.animations_enabled)
         self.menu.add_checkbutton(label=_("Animaciones"), variable=self.animations_var,
@@ -1378,12 +1387,22 @@ class App:
             self.alerts_enabled = previous
             self.alerts_var.set(previous)
 
+    def set_alert_threshold(self, value):
+        previous = self.alert_threshold
+        self.alert_threshold = value
+        self.settings["alert_threshold"] = value
+        try:
+            save_settings(self.settings, self.data_dir)
+        except UsageError:
+            self.alert_threshold = previous
+            self.threshold_var.set(previous)
+
     def check_alerts(self, provider, snapshot):
         if not self.alerts_enabled or not self.alert_history_valid:
             return
         for window in snapshot.windows:
             label = window.label.rsplit("·", 1)[-1].strip()
-            if label != "5 horas" or window.used_percent < 90 or window.resets_at is None:
+            if label != "5 horas" or window.used_percent < self.alert_threshold or window.resets_at is None:
                 continue
             key = (provider, window.resets_at)
             if key in self.alert_history:
@@ -1391,7 +1410,7 @@ class App:
             try:
                 reset_time = datetime.fromtimestamp(window.resets_at).strftime("%H:%M")
                 self.notifier(
-                    _("{name} al 90 %", name=render.NAMES.get(provider, provider.capitalize())),
+                    _("{name} al {n} %", name=render.NAMES.get(provider, provider.capitalize()), n=self.alert_threshold),
                     _("Se restablece a las {time}.", time=reset_time),
                 )
             except Exception:

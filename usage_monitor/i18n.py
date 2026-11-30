@@ -57,8 +57,10 @@ EN = {
     "Ventana principal": "Primary window",
     "Ventana secundaria": "Secondary window",
     # Notifications
+    "{name} al {n} %": "{name} at {n}%",
     "{name} al 90 %": "{name} at 90%",
     "Se restablece a las {time}.": "Resets at {time}.",
+    "Umbral de avisos": "Alert threshold",
     # Claude Code
     "No se encuentra Claude Code. Instálalo e inicia sesión con tu cuenta.":
         "Claude Code not found. Install it and sign in with your account.",

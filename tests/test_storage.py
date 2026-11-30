@@ -51,6 +51,15 @@ class StorageTests(unittest.TestCase):
             save_settings({"providers": ["codex"], "dock": None, "alerts": False}, directory)
             self.assertFalse(load_settings(directory)["alerts"])
 
+    def test_alert_threshold_defaults_90_validates_and_persists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            self.assertEqual(load_settings(directory)["alert_threshold"], 90)
+            write_json(directory / "settings.json", {"alert_threshold": 123})
+            self.assertEqual(load_settings(directory)["alert_threshold"], 90)
+            save_settings({"providers": ["codex"], "dock": None, "alert_threshold": 80}, directory)
+            self.assertEqual(load_settings(directory)["alert_threshold"], 80)
+
     def test_render_mode_defaults_auto_validates_and_persists(self):
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
